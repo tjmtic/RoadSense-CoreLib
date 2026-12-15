@@ -2,13 +2,15 @@ package com.abyxcz.roadsense.core.crash
 
 import com.abyxcz.roadsense.core.geo.LatLon
 import com.abyxcz.roadsense.core.street.StreetName
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
  * Reads a data.ca.gov `datastore_search` response for a CCRS "Crashes_<year>" resource. A record
- * without an id or a date is skipped. Only feet ("F") offsets are kept.
+ * without an id or a date is skipped. Only feet ("F") offsets are kept, rounded to the foot: CCRS
+ * gives some distances with decimals (75.93).
  */
 object CcrsParser {
     private const val FEET = "F"
@@ -38,7 +40,7 @@ object CcrsParser {
 
     private fun Record.offset(): CrashOffset? {
         val direction = Compass.of(secondaryDirection)
-        val feet = secondaryDistance?.takeIf { secondaryUnit == FEET }
+        val feet = secondaryDistance?.takeIf { secondaryUnit == FEET }?.roundToInt()
         return if (direction == null || feet == null) null else CrashOffset(direction, feet)
     }
 
@@ -60,7 +62,7 @@ object CcrsParser {
         @SerialName("PrimaryRoad") val primaryRoad: String? = null,
         @SerialName("SecondaryRoad") val secondaryRoad: String? = null,
         @SerialName("SecondaryDirection") val secondaryDirection: String? = null,
-        @SerialName("SecondaryDistance") val secondaryDistance: Int? = null,
+        @SerialName("SecondaryDistance") val secondaryDistance: Double? = null,
         @SerialName("SecondaryUnitOfMeasure") val secondaryUnit: String? = null,
         @SerialName("Collision Type Description") val collisionType: String? = null,
         @SerialName("NumberInjured") val injured: Int? = null,

@@ -72,6 +72,19 @@ class CcrsParserTest {
     }
 
     @Test
+    fun aDecimalDistanceIsRoundedToTheFoot() {
+        // Real (CCRS 2026, LAPD): one of the 29 LAPD records in 2024-2026 with a decimal distance.
+        val page =
+            """{"success":true,"result":{"records":[{"Collision Id":5043356,""" +
+                """"Crash Date Time":"2026-01-30T22:30:00.000","PrimaryRoad":"9353 VAN NUYS BLVD.",""" +
+                """"SecondaryRoad":"VINCENNES ST.","SecondaryDirection":"N","SecondaryDistance":75.93,""" +
+                """"SecondaryUnitOfMeasure":"F","Collision Type Description":"REAR END",""" +
+                """"NumberInjured":0,"NumberKilled":0,"Latitude":null,"Longitude":null,"HitRun":null}]}}"""
+        val crash = CcrsParser.parse(page).single()
+        assertEquals(CrashOffset(Compass.N, 76), crash.offset)
+    }
+
+    @Test
     fun compassCodes() {
         assertEquals(Compass.W, Compass.of(" w "))
         assertNull(Compass.of("NE"))
