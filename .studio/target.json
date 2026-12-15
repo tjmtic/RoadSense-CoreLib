@@ -1,0 +1,40 @@
+{
+  "id": "roadsense-core",
+  "kind": "kmp",
+  "project": { "repo": "tjmtic/RoadSense-CoreLib" },
+  "releaseBranch": "main",
+  "mergeBranch": "develop",
+  "autoMerge": true,
+  "sections": [
+    {
+      "id": "core",
+      "label": "RoadSense core (public data parsing, street matching, map layers)",
+      "moduleDir": "core-lib/src",
+      "gradleTest": ":core-lib:jvmTest",
+      "areas": ["logic", "model", "domain", "parse", "geo", "street", "crash", "crime", "layer", "ports"]
+    },
+    {
+      "id": "datajob",
+      "label": "Nightly data job (downloads, files, the command line)",
+      "moduleDir": "datajob/src",
+      "gradleTest": ":datajob:test",
+      "areas": ["job", "download", "fetch", "files", "cli", "nightly"]
+    },
+    {
+      "id": "build",
+      "label": "Build configuration (dependencies, Gradle settings)",
+      "moduleDir": "gradle",
+      "gradleTest": ":datajob:test",
+      "areas": ["build", "gradle", "dependencies"],
+      "files": [
+        "gradle/libs.versions.toml",
+        "core-lib/build.gradle.kts",
+        "datajob/build.gradle.kts",
+        "settings.gradle.kts",
+        "build.gradle.kts",
+        ".gitignore"
+      ]
+    }
+  ],
+  "verify": ["./gradlew", "ktfmtCheck", ":detekt-rules:test", "detekt", ":core-lib:jvmTest", ":datajob:test", ":core-lib:testDebugUnitTest", ":core-lib:compileKotlinIosSimulatorArm64", "-Pkotlin.native.enableKlibsCrossCompilation=true"]
+}
