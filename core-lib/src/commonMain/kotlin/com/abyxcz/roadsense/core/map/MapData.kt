@@ -23,7 +23,7 @@ data class MapIndexEntry(
     fun dataDate(source: Source): String? = dataDates[source.id]
 }
 
-/** The section table (`sections.json.gz`): every section with anything counted, and its dates. */
+/** The section table (`sections.json.gzip`): every section with anything counted, and its dates. */
 @Serializable
 data class MapSections(
     val layer: String,
@@ -63,7 +63,7 @@ data class MapCounts(val current: List<Int>, val yearEarlier: List<Int>) {
     }
 }
 
-/** Reads the map files' index and section table (after [gunzip] for `sections.json.gz`). */
+/** Reads the map files' index and section table (after [gunzip] for `sections.json.gzip`). */
 object MapData {
     private val json = Json { ignoreUnknownKeys = true }
 
