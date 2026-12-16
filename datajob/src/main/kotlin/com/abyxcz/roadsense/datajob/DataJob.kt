@@ -53,7 +53,8 @@ object DataJob {
                         SourceQueries.crime(today.minusDays(CRIME_DAYS_BACK).toString()),
                     ),
             )
-        val result = Pipeline.run(pages, Windows(endDay = day))
+        val windows = Windows(endDay = day)
+        val result = Pipeline.run(pages, windows)
         val dataDates = buildMap {
             layerDay(http, SourceQueries.STREETS_LAYER)?.let { put(Source.STREETS, it) }
             layerDay(http, SourceQueries.HIN_LAYER)?.let { put(Source.HIGH_INJURY_NETWORK, it) }
@@ -61,7 +62,8 @@ object DataJob {
             result.report.newestCrime?.let { put(Source.CRIME, it.take(DAY_LENGTH)) }
         }
         val stale = StaleSources.check(dataDates, day)
-        val files = MapFiles.write(outDir, MapFiles.files(MapFiles.layers(result), dataDates, day))
+        val files =
+            MapFiles.write(outDir, MapFiles.files(MapFiles.layers(result, windows), dataDates, day))
         return JobResult(result.report, dataDates, stale, files)
     }
 
