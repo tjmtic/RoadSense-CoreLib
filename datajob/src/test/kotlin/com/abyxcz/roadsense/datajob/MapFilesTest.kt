@@ -21,6 +21,8 @@ class MapFilesTest {
             )
             .jsonObject
 
+    private val windows = Windows(endDay = "2026-12-15")
+
     private val result =
         Pipeline.run(
             SourcePages(
@@ -29,7 +31,7 @@ class MapFilesTest {
                 crashes = fixture.getValue("crashes").jsonArray.map { it.toString() },
                 crime = listOf(fixture.getValue("crime").toString()),
             ),
-            Windows(endDay = "2026-12-15"),
+            windows,
         )
 
     private val dataDates =
@@ -40,11 +42,11 @@ class MapFilesTest {
             Source.CRIME to "2026-12-01",
         )
 
-    private val files = MapFiles.files(MapFiles.layers(result), dataDates, "2026-12-15")
+    private val files = MapFiles.files(MapFiles.layers(result, windows), dataDates, "2026-12-15")
 
     @Test
     fun everyLayerIsStampedWithItsSourcesDates() {
-        val crashes = files.getValue("crashes.json.gz")
+        val crashes = files.getValue("crashes.geojson")
         assertEquals("2026-12-15", crashes.getValue("generatedOn").jsonPrimitive.content)
         assertEquals(
             mapOf("ccrs" to "2026-12-10", "streetsla-inventory" to "2026-11-20"),
@@ -61,50 +63,89 @@ class MapFilesTest {
     }
 
     @Test
-    fun itemsCarryWhatTheMapShows() {
-        val street = items("streets.json.gz").first { it.text("id") == "4044300" }
-        assertEquals("OLYMPIC BL", street.text("street"))
-        assertEquals("true", street.text("hin"))
-        val crash = items("crashes.json.gz").single()
-        assertEquals("5026939", crash.text("id"))
-        // The point is rounded to 5 decimals.
-        val lat = crash.getValue("point").jsonArray[0].jsonPrimitive.content
-        assertEquals(true, lat.substringAfter('.').length <= 5, lat)
-        val section = items("sections.json.gz").first { it.text("id") == "5890500" }
+    fun drawnLayersAreGeoJsonFeaturesWithWhatTheMapShows() {
+        assertEquals("FeatureCollection", files.getValue("streets.geojson").text("type"))
+        val street = features("streets.geojson").first { it.property("id") == "4044300" }
+        assertEquals("LineString", street.getValue("geometry").jsonObject.text("type"))
+        assertEquals("POOR", street.property("grade"))
+        assertEquals("true", street.property("hin"))
+        val crash = features("crashes.geojson").single()
+        assertEquals("5026939", crash.property("id"))
+        assertEquals(
+            crash.property("at").substring(11, 13).toInt().toString(),
+            crash.property("hour"),
+        )
+        // Longitude first, as GeoJSON writes it, rounded to 5 decimals.
+        val (lon, lat) =
+            crash.getValue("geometry").jsonObject.getValue("coordinates").jsonArray.map {
+                it.jsonPrimitive.content
+            }
+        assertEquals(true, lon.startsWith("-118."), lon)
+        assertEquals(true, lat.startsWith("34.") && lat.substringAfter('.').length <= 5, lat)
+    }
+
+    @Test
+    fun drawnLayersKeepOnlyTheCurrentWindows() {
+        val later = Windows(endDay = "2028-12-15")
+        val layers = MapFiles.layers(result, later).associateBy { it.name }
+        assertEquals(1, features("crashes.geojson").size)
+        assertEquals(0, layers.getValue("crashes").items.size)
+        assertEquals(0, layers.getValue("crime").items.size)
+        // The streets and the section table do not depend on the windows.
+        assertEquals(4, layers.getValue("streets").items.size)
+        assertEquals(result.summaries.size, layers.getValue("sections").items.size)
+    }
+
+    @Test
+    fun theSectionTableKeepsItsItems() {
+        val section =
+            files
+                .getValue("sections.json.gz")
+                .getValue("items")
+                .jsonArray
+                .map { it.jsonObject }
+                .first { it.text("id") == "5890500" }
         assertEquals(listOf("VEHICLE_THEFT"), section.getValue("crime").jsonObject.keys.toList())
     }
 
     @Test
     fun anUndatedSourceIsRefused() {
         assertFailsWith<IllegalArgumentException> {
-            MapFiles.files(MapFiles.layers(result), dataDates - Source.CRIME, "2026-12-15")
+            MapFiles.files(MapFiles.layers(result, windows), dataDates - Source.CRIME, "2026-12-15")
         }
     }
 
     @Test
-    fun writesGzipLayersAndAPlainIndex() {
+    fun writesGeoJsonLayersAGzipTableAndAPlainIndex() {
         val dir = createTempDirectory("map-files").toFile()
         val written = MapFiles.write(dir, files)
         assertEquals(
             listOf(
-                "crashes.json.gz",
-                "crime.json.gz",
+                "crashes.geojson",
+                "crime.geojson",
                 "index.json",
                 "sections.json.gz",
-                "streets.json.gz",
+                "streets.geojson",
             ),
             written.map { it.name }.sorted(),
         )
         val back =
-            GZIPInputStream(dir.resolve("crime.json.gz").inputStream()).use {
+            GZIPInputStream(dir.resolve("sections.json.gz").inputStream()).use {
                 it.readBytes().decodeToString()
             }
-        assertEquals(files.getValue("crime.json.gz"), Json.parseToJsonElement(back))
+        assertEquals(files.getValue("sections.json.gz"), Json.parseToJsonElement(back))
+        assertEquals(
+            files.getValue("crime.geojson"),
+            Json.parseToJsonElement(dir.resolve("crime.geojson").readText()),
+        )
         dir.deleteRecursively()
     }
 
-    private fun items(file: String): List<JsonObject> =
-        files.getValue(file).getValue("items").jsonArray.map { it.jsonObject }
+    private fun features(file: String): List<JsonObject> =
+        files.getValue(file).getValue("features").jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.property(key: String): String =
+        getValue("properties").jsonObject.text(key)
 
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 }
