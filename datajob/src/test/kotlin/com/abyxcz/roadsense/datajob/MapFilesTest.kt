@@ -100,12 +100,18 @@ class MapFilesTest {
     fun theSectionTableKeepsItsItems() {
         val section =
             files
-                .getValue("sections.json.gz")
+                .getValue("sections.json.gzip")
                 .getValue("items")
                 .jsonArray
                 .map { it.jsonObject }
                 .first { it.text("id") == "5890500" }
         assertEquals(listOf("VEHICLE_THEFT"), section.getValue("crime").jsonObject.keys.toList())
+    }
+
+    @Test
+    fun noFileIsNamedGz() {
+        // Android's asset packaging unzips a `.gz` file and drops the extension from its name.
+        assertEquals(emptyList(), files.keys.filter { it.endsWith(".gz") })
     }
 
     @Test
@@ -124,16 +130,16 @@ class MapFilesTest {
                 "crashes.geojson",
                 "crime.geojson",
                 "index.json",
-                "sections.json.gz",
+                "sections.json.gzip",
                 "streets.geojson",
             ),
             written.map { it.name }.sorted(),
         )
         val back =
-            GZIPInputStream(dir.resolve("sections.json.gz").inputStream()).use {
+            GZIPInputStream(dir.resolve("sections.json.gzip").inputStream()).use {
                 it.readBytes().decodeToString()
             }
-        assertEquals(files.getValue("sections.json.gz"), Json.parseToJsonElement(back))
+        assertEquals(files.getValue("sections.json.gzip"), Json.parseToJsonElement(back))
         assertEquals(
             files.getValue("crime.geojson"),
             Json.parseToJsonElement(dir.resolve("crime.geojson").readText()),
