@@ -44,6 +44,17 @@ class StreetIndexTest {
     }
 
     @Test
+    fun aCrashReportsSpellingMeetsTheInventorysStreet() {
+        // LAPD crash 5232878 (CCRS) names its roads "WESTERN AV" and "OLYMPIC".
+        val index = StreetIndex(features())
+        assertNull(index.intersection("WESTERN AV", "OLYMPIC"))
+        assertEquals(corner, index.meet("WESTERN AV", "OLYMPIC"))
+        assertEquals(corner, index.meet("S WESTERN", "W OLYMPIC BLVD"))
+        assertEquals(corner, index.meet("OLYMPIC BL", "WESTERN AV"))
+        assertNull(index.meet("OLYMPIC BL", "MONETTE PL"))
+    }
+
+    @Test
     fun sectionsAreFoundByStreet() {
         val index = StreetIndex(features())
         assertEquals(

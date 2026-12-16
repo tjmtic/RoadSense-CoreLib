@@ -36,6 +36,25 @@ class StreetNameTest {
     }
 
     @Test
+    fun spellingsOfOneStreetShareAStem() {
+        // Right: road names of LAPD crashes (2024-2026) that matched no inventory name.
+        // Left: the inventory's own spelling of the same street, with the same stem.
+        assertEquals(StreetName.stem("BROADWAY"), StreetName.stem("7220 S BROADWAY"))
+        assertEquals(StreetName.stem("MANCHESTER AV"), StreetName.stem("MANCHESTER"))
+        assertEquals(StreetName.stem("HOOVER ST"), StreetName.stem("HOOVER AV"))
+        assertEquals(StreetName.stem("80TH ST"), StreetName.stem("W 80TH ST"))
+        assertEquals(StreetName.stem("105TH ST"), StreetName.stem("105 ST"))
+        assertEquals(StreetName.stem("LINDLEY AV"), StreetName.stem("6904 LINDLEY AV"))
+        assertEquals(StreetName.stem("LAUREL CANYON BL"), StreetName.stem("LAUREL CYN BL"))
+        assertEquals(StreetName.stem("MARTIN LUTHER KING JR BL"), StreetName.stem("MLK BL"))
+        assertEquals("BROADWAY", StreetName.stem("7220 S BROADWAY"))
+        assertEquals("111TH", StreetName.stem("111 ST"))
+        assertEquals("22ND", StreetName.stem("22 ST"))
+        assertEquals("112TH", StreetName.stem("112 ST"))
+        assertEquals("12345678901ST", StreetName.stem("12345678901"))
+    }
+
+    @Test
     fun emptyInputGivesEmptyName() {
         assertEquals("", StreetName.normalize(""))
         assertEquals("", StreetName.normalize(" . "))
