@@ -36,8 +36,7 @@ class CrashLocator(private val streets: StreetIndex) {
     fun place(crash: Crash): CrashPlace {
         val reported = crash.reported
         val hasRoads = crash.primaryRoad.isNotEmpty() && crash.secondaryRoad.isNotEmpty()
-        val corner =
-            if (hasRoads) streets.intersection(crash.primaryRoad, crash.secondaryRoad) else null
+        val corner = if (hasRoads) streets.meet(crash.primaryRoad, crash.secondaryRoad) else null
         val offset = crash.offset
         return when {
             reported != null -> CrashPlace.Located(reported, CrashPlace.How.REPORTED)

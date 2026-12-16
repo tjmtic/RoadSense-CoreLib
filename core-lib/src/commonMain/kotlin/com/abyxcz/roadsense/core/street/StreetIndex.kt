@@ -10,6 +10,7 @@ import com.abyxcz.roadsense.core.geo.LatLon
  */
 class StreetIndex(sections: List<StreetSection>) {
     private val byStreet: Map<String, List<StreetSection>> = sections.groupBy { it.street }
+    private val byStem: Map<String, List<String>> = byStreet.keys.groupBy { StreetName.stem(it) }
 
     /** Every section of [street], in no particular order. */
     fun sectionsOf(street: String): List<StreetSection> = byStreet[street].orEmpty()
@@ -25,6 +26,19 @@ class StreetIndex(sections: List<StreetSection>) {
         val bEnds = endsNaming(b, a)
         return closest(aEnds, bEnds, MEET_METERS) ?: closest(aEnds, aEnds, SHARED_METERS)
     }
+
+    /**
+     * Where [a] meets [b] as a crash report spells them: [intersection], or when that finds
+     * nothing, the first pair of the inventory's streets with the same stems ([StreetName.stem])
+     * that meets. LAPD crash 5232878's "WESTERN AV" and "OLYMPIC" find OLYMPIC BL.
+     */
+    fun meet(a: String, b: String): LatLon? =
+        intersection(a, b)
+            ?: spellings(a).firstNotNullOfOrNull { x ->
+                spellings(b).firstNotNullOfOrNull { y -> intersection(x, y) }
+            }
+
+    private fun spellings(name: String): List<String> = byStem[StreetName.stem(name)].orEmpty()
 
     private fun endsNaming(street: String, cross: String): List<End> =
         sectionsOf(street)
