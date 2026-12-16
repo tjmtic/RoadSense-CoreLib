@@ -23,7 +23,9 @@ import kotlinx.serialization.json.putJsonObject
 /**
  * One map layer: its name, the sources it is made from, and its items. A [drawn] layer's items are
  * GeoJSON features, which the app hands to the map as they are: it is written as plain
- * `<name>.geojson`. The others are read by the app itself and written as `<name>.json.gz`.
+ * `<name>.geojson`. The others are read by the app itself and written as gzip JSON,
+ * `<name>.json.gzip`: never `.gz`, which Android's asset packaging unzips and drops from the name,
+ * so the app would not find the file there.
  */
 data class MapLayer(
     val name: String,
@@ -32,12 +34,12 @@ data class MapLayer(
     val drawn: Boolean = false,
 ) {
     val file: String
-        get() = if (drawn) "$name.geojson" else "$name.json.gz"
+        get() = if (drawn) "$name.geojson" else "$name.json.gzip"
 }
 
 /**
  * The map files the app ships with: the drawn layers as GeoJSON (`streets`, `crashes`, `crime`),
- * the per-section table as gzip JSON (`sections.json.gz`), and an `index.json` that lists them.
+ * the per-section table as gzip JSON (`sections.json.gzip`), and an `index.json` that lists them.
  * Every file is stamped with the day it was made and the date each of its sources' data runs to, so
  * the app can always say how old a layer is. The map reads GeoJSON natively; read in Kotlin first,
  * 51 MB of layers took ~10 s and ~1 GB on iOS.
@@ -148,13 +150,13 @@ object MapFiles {
         return layerFiles + ("index.json" to index)
     }
 
-    /** Writes [files] into [dir]: `.gz` names gzipped, the rest as plain text. */
+    /** Writes [files] into [dir]: `.gzip` names gzipped, the rest as plain text. */
     fun write(dir: File, files: Map<String, JsonObject>): List<File> {
         dir.mkdirs()
         return files.map { (name, json) ->
             val file = File(dir, name)
             val bytes = json.toString().toByteArray()
-            if (name.endsWith(".gz")) {
+            if (name.endsWith(".gzip")) {
                 GZIPOutputStream(file.outputStream()).use { it.write(bytes) }
             } else {
                 file.writeBytes(bytes)
