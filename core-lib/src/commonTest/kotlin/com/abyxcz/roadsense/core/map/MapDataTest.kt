@@ -35,7 +35,7 @@ class MapDataTest {
             """n","items":10486,"dataDates":{"ccrs":"2026-12-14","streetsla-inventor""" +
             """y":"2026-11-19"}},{"layer":"crime","file":"crime.geojson","items":9578""" +
             ""","dataDates":{"lapd-nibrs-offenses":"2026-11-28"}},{"layer":"section""" +
-            """s","file":"sections.json.gz","items":27687,"dataDates":{"streetsla-inven""" +
+            """s","file":"sections.json.gzip","items":27687,"dataDates":{"streetsla-inven""" +
             """tory":"2026-11-19","ccrs":"2026-12-14","hin-2024":"2026-01-07","lapd-nib""" +
             """rs-offenses":"2026-11-28"}}]}"""
 
@@ -69,7 +69,7 @@ class MapDataTest {
     fun theIndexNamesEachLayersFileAndDates() {
         val index = MapData.index(index)
         assertEquals("crime.geojson", index.layer("crime")?.file)
-        assertEquals("sections.json.gz", index.layer("sections")?.file)
+        assertEquals("sections.json.gzip", index.layer("sections")?.file)
         assertEquals("2026-11-28", index.layer("crime")?.dataDate(Source.CRIME))
         assertEquals(null, index.layer("crime")?.dataDate(Source.STREETS))
     }
