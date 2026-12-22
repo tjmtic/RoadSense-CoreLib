@@ -5,9 +5,9 @@ build:
 
 style:
   MagicNumber:
-    # Color science is published constants (sRGB matrices, CIE Lab, CIEDE2000): naming each one adds
-    # nothing but noise. Outside color/ the rule stands; tests are excluded by default.
-    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/iosTest/**', '**/core/color/**']
+    # Tests state expected values as numbers: every test folder is excluded, the :datajob module's
+    # JVM `test` included (detekt's own default list, minus the folders this repo has no use for).
+    excludes: ['**/test/**', '**/commonTest/**', '**/jvmTest/**', '**/iosTest/**', '**/androidUnitTest/**', '**/*.kts']
     ignoreEnums: true
 
 naming:

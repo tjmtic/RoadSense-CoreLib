@@ -1,23 +1,20 @@
 package com.abyxcz.roadsense.datajob
 
-import com.abyxcz.roadsense.core.source.Source
-
-/** What the job was asked to do: which sources, and where the map files go. */
-data class JobArgs(val sources: List<Source>, val outDir: String)
+/** What the job was asked to do: where the map files go. */
+data class JobArgs(val outDir: String)
 
 private const val DEFAULT_OUT = "build/map-files"
 
-/** Reads `--out <dir>` and any number of `--source <id>`; no `--source` means every source. */
+/**
+ * Reads `--out <dir>`. Every run downloads every source: each layer is stamped with all of its
+ * sources' dates, so a partial run could not write them.
+ */
 fun parseArgs(args: List<String>): JobArgs {
     var outDir = DEFAULT_OUT
-    val sources = mutableListOf<Source>()
     for (i in args.indices step 2) {
         val value = requireNotNull(args.getOrNull(i + 1)) { "${args[i]} needs a value" }
-        when (args[i]) {
-            "--out" -> outDir = value
-            "--source" -> sources += requireNotNull(Source.byId(value)) { "unknown source $value" }
-            else -> require(false) { "unknown option ${args[i]}" }
-        }
+        require(args[i] == "--out") { "unknown option ${args[i]}" }
+        outDir = value
     }
-    return JobArgs(sources.ifEmpty { Source.entries }, outDir)
+    return JobArgs(outDir)
 }
